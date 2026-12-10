@@ -63,6 +63,9 @@ Python 3.12, FastAPI, Uvicorn. No database, no environment variables, no API key
 - **Rule reading:** no LLM at runtime; a deterministic hand-written parser (`compiler.py`).
 - **AI coding assistant:** Claude Code (Anthropic) was used to write this code with the team.
 
+## Authors
+- [coconacodes](https://github.com/coconacodes), Byte City AI Hackathon (RUET CSE Fest 2K27), Mission 01: Night Watch.
+
 ## Credits
 - [FastAPI](https://fastapi.tiangolo.com/) (MIT), [Uvicorn](https://www.uvicorn.org/) (BSD-3), [httpx](https://www.python-httpx.org/) (BSD-3, tests)
 - `data/night0.json`: the organisers' Night 0 practice file (night P-03), used only as a test fixture.
