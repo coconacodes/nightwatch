@@ -28,6 +28,7 @@ function cardHtml(row, id, lane) {
 function renderReplay(run) {
   stopPlay();
   RP.run = run; RP.drawn = [];
+  buildSkyline(run);
   const rows = run.rows, cfg = run.config || {};
   const score = run.total ? `<div class="big ${run.passed === run.total ? "ok" : "bad"}">${run.passed} / ${run.total}</div><div class="muted">answers match the expected ones</div>` : `<div class="muted">This file has no expected answers to check.</div>`;
   $("#score").innerHTML = score;
@@ -78,6 +79,7 @@ function applyStep(st) {
     return;
   }
   if (r.status !== 200 && r.status !== 422) return;
+  skyAnswer(r);
   const s = document.getElementById("s-" + r.seq);
   if (s) { s.classList.remove("ghost"); setChip(s, r); }
   $$("#laneS .slot.ghost").forEach((g) => { if (Number(g.id.slice(2)) < r.seq) g.classList.remove("ghost"); });

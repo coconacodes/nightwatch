@@ -1,0 +1,397 @@
+{
+ "_source": "Keyword table (section 02) of the Night Watch Rule Language, Byte City AI Hackathon, RUET CSE Fest 2K27. Meanings are the organisers' text, unchanged.",
+ "keywords": {
+  "LOGIN": {
+   "kind": "event type",
+   "plain": "login",
+   "meaning": "The customer tried to log in, on a device, from a place; success says whether it worked."
+  },
+  "DEVICE_CHANGE": {
+   "kind": "event type",
+   "plain": "device change",
+   "meaning": "The customer moved the account from an old device to a new one."
+  },
+  "SIM_SWAP": {
+   "kind": "event type",
+   "plain": "SIM swap",
+   "meaning": "The customer’s SIM card was replaced."
+  },
+  "PASSWORD_RESET": {
+   "kind": "event type",
+   "plain": "password reset",
+   "meaning": "The customer’s password was reset, by a method such as SMS_OTP or CALL_CENTER."
+  },
+  "BENEFICIARY_ADD": {
+   "kind": "event type",
+   "plain": "beneficiary add",
+   "meaning": "The customer saved a new payee (beneficiary)."
+  },
+  "TRANSFER": {
+   "kind": "event type",
+   "plain": "transfer",
+   "meaning": "Money sent from the customer’s account to a payee account, at this bank or another, over a rail."
+  },
+  "MFS_CASHOUT": {
+   "kind": "event type",
+   "plain": "MFS cash-out",
+   "meaning": "Cash taken out of the customer’s account through a mobile financial services agent."
+  },
+  "CARD_TXN": {
+   "kind": "event type",
+   "plain": "card payment",
+   "meaning": "A payment with the customer’s card at a merchant, online or at a point of sale."
+  },
+  "BILL_PAY": {
+   "kind": "event type",
+   "plain": "bill payment",
+   "meaning": "A bill paid from the customer’s account (electricity, gas, ...)."
+  },
+  "SALARY_CREDIT": {
+   "kind": "event type",
+   "plain": "salary credit",
+   "meaning": "Salary paid into the customer’s account."
+  },
+  "REMITTANCE_IN": {
+   "kind": "event type",
+   "plain": "incoming remittance",
+   "meaning": "Money sent into the customer’s account from abroad."
+  },
+  "ANALYST_VERDICT": {
+   "kind": "event type",
+   "plain": "analyst verdict",
+   "meaning": "The bank’s analysts’ verdict (FRAUD or LEGIT) on an earlier event."
+  },
+  "event.type": {
+   "kind": "event field",
+   "meaning": "The event type, one of the event types above."
+  },
+  "event.amount": {
+   "kind": "event field",
+   "meaning": "The amount in whole Taka (money events)."
+  },
+  "event.account_id": {
+   "kind": "event field",
+   "meaning": "The customer’s own account at the bank (money events)."
+  },
+  "event.customer.id": {
+   "kind": "event field",
+   "meaning": "The customer."
+  },
+  "event.customer.segment": {
+   "kind": "event field",
+   "meaning": "The customer’s segment: STUDENT, SALARIED, BUSINESS, ELDERLY, EXPAT_FAMILY or GENERAL."
+  },
+  "event.customer.age_band": {
+   "kind": "event field",
+   "meaning": "The customer’s age band: 18-25, 26-35, 36-45, 46-59 or 60+."
+  },
+  "event.customer.account_age_days": {
+   "kind": "event field",
+   "meaning": "Days since the customer’s account was opened."
+  },
+  "event.customer.last_active_days": {
+   "kind": "event field",
+   "meaning": "Days since the customer was last active before tonight."
+  },
+  "event.customer.avg_monthly_out": {
+   "kind": "event field",
+   "meaning": "The customer’s average monthly outgoing amount in Taka."
+  },
+  "event.customer.home_geo": {
+   "kind": "event field",
+   "meaning": "The customer’s usual city or district."
+  },
+  "event.geo": {
+   "kind": "event field",
+   "meaning": "Where this event was made (transfer, MFS cash-out, login)."
+  },
+  "event.device_id": {
+   "kind": "event field",
+   "meaning": "The device used (transfer, login, password reset)."
+  },
+  "event.rail": {
+   "kind": "event field",
+   "meaning": "The transfer rail: NPSB, BEFTN, RTGS or INTERNAL."
+  },
+  "event.memo": {
+   "kind": "event field",
+   "meaning": "Free text the customer wrote on a transfer or MFS cash-out; may be absent or null."
+  },
+  "event.counterparty.account_id": {
+   "kind": "event field",
+   "meaning": "The payee’s account (transfer)."
+  },
+  "event.counterparty.bank": {
+   "kind": "event field",
+   "meaning": "The payee’s bank (transfer)."
+  },
+  "event.counterparty.name": {
+   "kind": "event field",
+   "meaning": "The payee’s name (transfer)."
+  },
+  "event.counterparty.first_seen": {
+   "kind": "event field",
+   "meaning": "The date this customer first paid this payee, or null if never (transfer)."
+  },
+  "event.agent_id": {
+   "kind": "event field",
+   "meaning": "The MFS agent who paid the cash out."
+  },
+  "event.card_id": {
+   "kind": "event field",
+   "meaning": "The card used (card payment)."
+  },
+  "event.merchant.id": {
+   "kind": "event field",
+   "meaning": "The merchant (card payment)."
+  },
+  "event.merchant.category": {
+   "kind": "event field",
+   "meaning": "What the merchant sells, e.g. GROCERY (card payment)."
+  },
+  "event.merchant.country": {
+   "kind": "event field",
+   "meaning": "The merchant’s country, e.g. BD (card payment)."
+  },
+  "event.entry_mode": {
+   "kind": "event field",
+   "meaning": "How the card was used: ONLINE or POS."
+  },
+  "event.biller_category": {
+   "kind": "event field",
+   "meaning": "What kind of bill, e.g. ELECTRICITY (bill payment)."
+  },
+  "event.source": {
+   "kind": "event field",
+   "meaning": "Who paid the salary (salary credit)."
+  },
+  "event.source_country": {
+   "kind": "event field",
+   "meaning": "Where the remittance came from (incoming remittance)."
+  },
+  "event.success": {
+   "kind": "event field",
+   "meaning": "Whether the login worked (login)."
+  },
+  "event.old_device_id": {
+   "kind": "event field",
+   "meaning": "The device before the change (device change)."
+  },
+  "event.new_device_id": {
+   "kind": "event field",
+   "meaning": "The device after the change (device change)."
+  },
+  "event.method": {
+   "kind": "event field",
+   "meaning": "How the password was reset, e.g. SMS_OTP or CALL_CENTER (password reset)."
+  },
+  "event.beneficiary.account_id": {
+   "kind": "event field",
+   "meaning": "The account saved as a payee (beneficiary add)."
+  },
+  "event.beneficiary.bank": {
+   "kind": "event field",
+   "meaning": "The saved payee’s bank (beneficiary add)."
+  },
+  "event.beneficiary.name": {
+   "kind": "event field",
+   "meaning": "The saved payee’s name (beneficiary add)."
+  },
+  "event.ref_seq": {
+   "kind": "event field",
+   "meaning": "The seq of the earlier event the verdict is about (analyst verdict)."
+  },
+  "event.verdict": {
+   "kind": "event field",
+   "meaning": "FRAUD or LEGIT (analyst verdict)."
+  },
+  "account.balance": {
+   "kind": "built-in",
+   "meaning": "What the customer could still spend from account_id just before this event. Money-out events only."
+  },
+  "txn.hour": {
+   "kind": "built-in",
+   "meaning": "The hour a clock in Dhaka showed when the event happened, 0-23. Money-out events only."
+  },
+  "txn.geo_is_home": {
+   "kind": "built-in",
+   "meaning": "Whether geo is exactly customer.home_geo. Money-out events that carry a geo; missing on the others."
+  },
+  "txn.amount_pct_of_monthly_avg": {
+   "kind": "built-in",
+   "meaning": "floor(amount x 100 / max(1, avg_monthly_out)). Money-out events only."
+  },
+  "counterparty.is_new": {
+   "kind": "built-in",
+   "meaning": "Whether this is a transfer to a payee this customer has never paid before: first_seen is null. Transfers only; missing on every other event."
+  },
+  "counterparty.first_seen_days": {
+   "kind": "built-in",
+   "meaning": "How many days ago, counted on a calendar in Dhaka, the customer first paid this payee. Missing if first_seen is null. Transfers only."
+  },
+  "counterparty.confirmed_fraud": {
+   "kind": "built-in",
+   "meaning": "Whether the bank’s analysts have confirmed this payee as a fraudster (a FRAUD verdict on an earlier transfer to it). Transfers only."
+  },
+  "counterparty.mins_since_beneficiary_add": {
+   "kind": "built-in",
+   "meaning": "Full minutes that had passed, when this event happened, since this customer last added this payee as a beneficiary (beneficiary.account_id equal to counterparty.account_id). Missing if never. Transfers only."
+  },
+  "f.agents_90m": {
+   "kind": "feature",
+   "meaning": "Number of different values of event.agent_id (values of different types differ) among the earlier MFS cash-outs (MFS_CASHOUT) of the same account (account_id), whose time is in the 90 minutes before this event (both ends of the window included). The current event also counts if it qualifies. 0 if none."
+  },
+  "f.bills_20m": {
+   "kind": "feature",
+   "meaning": "Number of earlier bill payments (BILL_PAY) of the same account (account_id), whose time is in the 20 minutes before this event (both ends of the window included). The current event does not count. 0 if none."
+  },
+  "f.card_30m": {
+   "kind": "feature",
+   "meaning": "Number of earlier card payments (CARD_TXN) of the same card (card_id), whose time is in the 30 minutes before this event (both ends of the window included). The current event does not count. 0 if none."
+  },
+  "f.card_cnt_5m": {
+   "kind": "feature",
+   "meaning": "Number of earlier card payments (CARD_TXN) of the same card (card_id), whose time is in the 5 minutes before this event (both ends of the window included). The current event does not count. 0 if none."
+  },
+  "f.card_count_10m": {
+   "kind": "feature",
+   "meaning": "Number of earlier card payments (CARD_TXN) of the same card (card_id), whose time is in the 10 minutes before this event (both ends of the window included). The current event does not count. 0 if none."
+  },
+  "f.card_max_120m": {
+   "kind": "feature",
+   "meaning": "Largest event.amount among the earlier card payments (CARD_TXN) of the same card (card_id), whose time is in the 120 minutes before this event (both ends of the window included). The current event also counts if it qualifies. Missing if none."
+  },
+  "f.card_max_30m": {
+   "kind": "feature",
+   "meaning": "Largest event.amount among the earlier card payments (CARD_TXN) of the same card (card_id), whose time is in the 30 minutes before this event (both ends of the window included). The current event does not count. Missing if none."
+  },
+  "f.card_txn_15m": {
+   "kind": "feature",
+   "meaning": "Number of earlier card payments (CARD_TXN) of the same card (card_id), whose time is in the 15 minutes before this event (both ends of the window included). The current event does not count. 0 if none."
+  },
+  "f.cash_count_60m": {
+   "kind": "feature",
+   "meaning": "Number of earlier MFS cash-outs (MFS_CASHOUT) of the same customer (customer.id), whose time is in the 60 minutes before this event (both ends of the window included). The current event does not count. 0 if none."
+  },
+  "f.cash_max_45m": {
+   "kind": "feature",
+   "meaning": "Largest event.amount among the earlier MFS cash-outs (MFS_CASHOUT) of the same account (account_id), whose time is in the 45 minutes before this event (both ends of the window included). The current event does not count. Missing if none."
+  },
+  "f.cashouts_10m": {
+   "kind": "feature",
+   "meaning": "Number of earlier MFS cash-outs (MFS_CASHOUT) of the same account (account_id), whose time is in the 10 minutes before this event (both ends of the window included). The current event does not count. 0 if none."
+  },
+  "f.cp_senders_30m": {
+   "kind": "feature",
+   "meaning": "Number of different values of event.account_id (values of different types differ) among the earlier transfers (TRANSFER) of the same payee account (counterparty.account_id), whose time is in the 30 minutes before this event (both ends of the window included). The current event also counts if it qualifies. 0 if none."
+  },
+  "f.cust_amt_60m": {
+   "kind": "feature",
+   "meaning": "Sum of event.amount over the earlier transfers or logins (TRANSFER, LOGIN) of the same customer (customer.id), whose time is in the 60 minutes before this event (both ends of the window included); events without event.amount are skipped. The current event does not count. 0 if none."
+  },
+  "f.dev_big_60m": {
+   "kind": "feature",
+   "meaning": "Number of earlier transfers or MFS cash-outs (TRANSFER, MFS_CASHOUT) of the same device (device_id) whose event.amount is at least 10000, whose time is in the 60 minutes before this event (both ends of the window included). The current event does not count. 0 if none."
+  },
+  "f.dev_fail_30m": {
+   "kind": "feature",
+   "meaning": "Number of earlier logins (LOGIN) of the same device (device_id) whose event.success equals false, whose time is in the 30 minutes before this event (both ends of the window included). The current event does not count. 0 if none."
+  },
+  "f.dev_people_60m": {
+   "kind": "feature",
+   "meaning": "Number of different values of event.customer.id (values of different types differ) among the earlier logins or transfers (LOGIN, TRANSFER) of the same device (device_id), whose time is in the 60 minutes before this event (both ends of the window included). The current event does not count. 0 if none."
+  },
+  "f.devices_60m": {
+   "kind": "feature",
+   "meaning": "Number of different values of event.device_id (values of different types differ) among the earlier logins (LOGIN) of the same customer (customer.id), whose time is in the 60 minutes before this event (both ends of the window included). The current event does not count. 0 if none."
+  },
+  "f.failed_25m": {
+   "kind": "feature",
+   "meaning": "Number of earlier logins (LOGIN) of the same customer (customer.id) whose event.success equals false, whose time is in the 25 minutes before this event (both ends of the window included). The current event does not count. 0 if none."
+  },
+  "f.failed_logins_{N}m": {
+   "kind": "feature",
+   "meaning": "Number of earlier logins (LOGIN) of the same customer (customer.id) whose event.success equals false, whose time is in the N minutes before this event (both ends of the window included). The current event does not count. 0 if none. N is 20, 30, 45 or 60; no other window is defined."
+  },
+  "f.last_memo": {
+   "kind": "feature",
+   "meaning": "The event.memo of the latest earlier event among the transfers (TRANSFER) of the same account (account_id). Missing if there is none, or if that event has no event.memo."
+  },
+  "f.last_out_memo": {
+   "kind": "feature",
+   "meaning": "The event.memo of the latest earlier event among the transfers or MFS cash-outs (TRANSFER, MFS_CASHOUT) of the same account (account_id). Missing if there is none, or if that event has no event.memo."
+  },
+  "f.last_reset_method": {
+   "kind": "feature",
+   "meaning": "The event.method of the latest earlier event among the password resets (PASSWORD_RESET) of the same customer (customer.id). Missing if there is none, or if that event has no event.method."
+  },
+  "f.mins_since_device_change": {
+   "kind": "feature",
+   "meaning": "Whole minutes, rounded down, from the latest earlier event among the device changes (DEVICE_CHANGE) of the same customer (customer.id) to this event. Missing if there is none."
+  },
+  "f.mins_since_fail": {
+   "kind": "feature",
+   "meaning": "Whole minutes, rounded down, from the latest earlier event among the logins (LOGIN) of the same customer (customer.id) whose event.success equals false to this event. Missing if there is none."
+  },
+  "f.mins_since_login": {
+   "kind": "feature",
+   "meaning": "Whole minutes, rounded down, from the latest earlier event among the logins (LOGIN) of the same customer (customer.id) whose event.success equals true to this event. Missing if there is none."
+  },
+  "f.mins_since_out": {
+   "kind": "feature",
+   "meaning": "Whole minutes, rounded down, from the latest earlier event among the transfers, MFS cash-outs, card payments or bill payments (TRANSFER, MFS_CASHOUT, CARD_TXN, BILL_PAY) of the same account (account_id) to this event. Missing if there is none."
+  },
+  "f.mins_since_reset": {
+   "kind": "feature",
+   "meaning": "Whole minutes, rounded down, from the latest earlier event among the password resets (PASSWORD_RESET) of the same customer (customer.id) to this event. Missing if there is none."
+  },
+  "f.mins_since_sim_swap": {
+   "kind": "feature",
+   "meaning": "Whole minutes, rounded down, from the latest earlier event among the SIM swaps (SIM_SWAP) of the same customer (customer.id) to this event. Missing if there is none."
+  },
+  "f.new_device": {
+   "kind": "feature",
+   "meaning": "The event.new_device_id of the latest earlier event among the device changes (DEVICE_CHANGE) of the same customer (customer.id). Missing if there is none, or if that event has no event.new_device_id."
+  },
+  "f.out_cnt_60m": {
+   "kind": "feature",
+   "meaning": "Number of earlier transfers, MFS cash-outs, card payments or bill payments (TRANSFER, MFS_CASHOUT, CARD_TXN, BILL_PAY) of the same account (account_id), whose time is in the 60 minutes before this event (both ends of the window included). The current event does not count. 0 if none."
+  },
+  "f.out_count_{N}m": {
+   "kind": "feature",
+   "meaning": "Number of earlier transfers, MFS cash-outs, card payments or bill payments (TRANSFER, MFS_CASHOUT, CARD_TXN, BILL_PAY) of the same account (account_id), whose time is in the N minutes before this event (both ends of the window included). The current event does not count. 0 if none. N is 10, 15, 20, 25 or 30; no other window is defined."
+  },
+  "f.out_new_sum_90m": {
+   "kind": "feature",
+   "meaning": "Sum of event.amount over the earlier transfers (TRANSFER) of the same account (account_id) whose event.counterparty.first_seen is missing or null, whose time is in the 90 minutes before this event (both ends of the window included); events without event.amount are skipped. The current event does not count. 0 if none."
+  },
+  "f.out_sum_30m_inc": {
+   "kind": "feature",
+   "meaning": "Sum of event.amount over the earlier transfers, MFS cash-outs, card payments or bill payments (TRANSFER, MFS_CASHOUT, CARD_TXN, BILL_PAY) of the same account (account_id), whose time is in the 30 minutes before this event (both ends of the window included); events without event.amount are skipped. The current event also counts if it qualifies. 0 if none."
+  },
+  "f.out_sum_{N}m": {
+   "kind": "feature",
+   "meaning": "Sum of event.amount over the earlier transfers, MFS cash-outs, card payments or bill payments (TRANSFER, MFS_CASHOUT, CARD_TXN, BILL_PAY) of the same account (account_id), whose time is in the N minutes before this event (both ends of the window included); events without event.amount are skipped. The current event does not count. 0 if none. N is 15, 30, 60 or 90; no other window is defined."
+  },
+  "f.payers_60m": {
+   "kind": "feature",
+   "meaning": "Number of different values of event.account_id (values of different types differ) among the earlier transfers (TRANSFER) of the same payee account (counterparty.account_id), whose time is in the 60 minutes before this event (both ends of the window included). The current event does not count. 0 if none."
+  },
+  "f.senders_15m": {
+   "kind": "feature",
+   "meaning": "Number of different values of event.account_id (values of different types differ) among the earlier transfers (TRANSFER) of the same payee account (counterparty.account_id), whose time is in the 15 minutes before this event (both ends of the window included). The current event also counts if it qualifies. 0 if none."
+  },
+  "f.senders_to_cp_60m": {
+   "kind": "feature",
+   "meaning": "Number of different values of event.account_id (values of different types differ) among the earlier transfers (TRANSFER) of the same payee account (counterparty.account_id), whose time is in the 60 minutes before this event (both ends of the window included). The current event also counts if it qualifies. 0 if none."
+  },
+  "f.small_card_10m": {
+   "kind": "feature",
+   "meaning": "Number of earlier card payments (CARD_TXN) of the same card (card_id) whose event.amount is at most 100, whose time is in the 10 minutes before this event (both ends of the window included). The current event does not count. 0 if none."
+  },
+  "f.tr_max_60m": {
+   "kind": "feature",
+   "meaning": "Largest event.amount among the earlier transfers (TRANSFER) of the same account (account_id), whose time is in the 60 minutes before this event (both ends of the window included). The current event does not count. Missing if none."
+  }
+ }
+}

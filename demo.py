@@ -15,9 +15,10 @@ from pathlib import Path
 import httpx
 
 from compiler import compile_ruleset, compile_text, leaf_facts
-from engine import eval_leaf, getpath
+from engine import MONEY_OUT, eval_leaf, getpath
 
 NIGHT0 = Path(__file__).resolve().parent / "data" / "night0.json"
+PRACTICE = Path(__file__).resolve().parent / "data" / "practice_night.json"
 GRADED = ["decision", "reason_codes", "matched_rules", "actions", "balance_after", "error"]
 OPS = {"eq", "neq", "gt", "gte", "lt", "lte", "in", "not_in", "contains_any", "is_missing"}
 
@@ -234,3 +235,93 @@ def try_rule(n, rule, seq):
     return {"ok": True, "seq": seq, "type": ev.get("type"), "matched": fires, "tree": tree,
             "would": {"decision": rule["decision"], "reason": rule["reason"], "freeze": rule["freeze"],
                       "stop": rule["stop"]} if fires else None}
+
+
+TRY_ID = "TRY-NEW"
+
+
+def _with_rule(night, text, placement):
+    """A copy of the night whose every ruleset also holds the new rule. Expected answers are dropped."""
+    trial = copy.deepcopy(night)
+    for d in trial["deliveries"]:
+        d.pop("body", None)
+        d.pop("status", None)
+        ev = d.get("event") or {}
+        rs = ((ev.get("config") or {}).get("rules") if ev.get("type") == "SESSION_START"
+              else ev.get("rules") if ev.get("type") == "RULES_UPDATE" else None)
+        if not isinstance(rs, dict) or not isinstance(rs.get("rules"), list):
+            continue
+        prios = [r.get("priority") for r in rs["rules"] if isinstance(r, dict) and isinstance(r.get("priority"), int)]
+        if placement == "first":
+            p = min(prios) - 1 if prios else 0
+        else:
+            p = max(prios) + 1 if prios else 0
+        rs["rules"].append({"id": TRY_ID, "priority": p, "enabled": True, "text": text})
+    return trial
+
+
+def _outcome(row):
+    b = row["response"] if row else {}
+    return {"status": row["status"] if row else None, "decision": b.get("decision"), "reason_codes": b.get("reason_codes"),
+            "matched_rules": b.get("matched_rules"), "actions": b.get("actions"), "balance_after": b.get("balance_after"),
+            "error": b.get("error")}
+
+
+async def backtest(night, text, placement="last"):
+    """Run the night twice through the real /decide route: as it is, and with the new rule added to
+    every ruleset. Both runs use fresh demo sessions; nothing is estimated, every answer is the engine's."""
+    c = compile_one(text)
+    if not c["ok"]:
+        return c
+    base_night = copy.deepcopy(night) if night else json.loads(NIGHT0.read_text())
+    placement = "first" if placement == "first" else "last"
+    t0 = time.perf_counter()
+    base, trial = await asyncio.gather(replay(base_night), replay(_with_rule(base_night, text, placement)))
+    took_ms = round((time.perf_counter() - t0) * 1000, 1)
+
+    def first_answer(rows):
+        out = {}
+        for r in sorted(rows, key=lambda x: x["arrival"]):
+            if isinstance(r["seq"], int) and r["seq"] not in out:
+                out[r["seq"]] = r
+        return out
+    b_rows, t_rows = first_answer(base["rows"]), first_answer(trial["rows"])
+    events = []
+    for seq in sorted(b_rows):
+        br = b_rows[seq]
+        if br["type"] not in MONEY_OUT:
+            continue
+        tr = t_rows.get(seq)
+        before, after = _outcome(br), _outcome(tr)
+        mine = next((x for x in (tr or {}).get("rules", []) if x["id"] == TRY_ID), None)
+        codes = before["reason_codes"] or []
+        if br["status"] != 200:
+            judged = "rejected"
+        elif "ACCOUNT_FROZEN" in codes and not before["matched_rules"]:
+            judged = "frozen"
+        elif "INSUFFICIENT_FUNDS" in codes and not before["matched_rules"]:
+            judged = "no_funds"
+        else:
+            judged = "judged"
+        fired = TRY_ID in (after["matched_rules"] or [])
+        changed = {k: (before[k], after[k]) for k in ("status", "decision", "reason_codes", "actions", "balance_after")
+                   if before[k] != after[k]}
+        events.append({"seq": seq, "type": br["type"], "ts": br["ts"], "amount": br["amount"],
+                       "account_id": br["account_id"], "payee": ((br["event"].get("counterparty") or {}).get("name")),
+                       "before": before, "after": after, "fired": fired, "changed": bool(changed),
+                       "changed_fields": sorted(changed), "judged": judged,
+                       "trace": mine["tree"] if mine and judged == "judged" else None,
+                       "reached": bool(mine and mine["reached"])})
+    sev = {"APPROVE": 0, "HOLD": 1, "DECLINE": 2}
+    stricter = [e for e in events if sev.get(e["after"]["decision"], -1) > sev.get(e["before"]["decision"], -1)]
+    looser = [e for e in events if sev.get(e["after"]["decision"], -1) < sev.get(e["before"]["decision"], -1)]
+    return {"ok": True, "rule": c["rule"], "facts_read": c["facts_read"], "rule_id": TRY_ID, "placement": placement,
+            "night": base.get("night"), "sessions": [base["session_id"], trial["session_id"]], "took_ms": took_ms,
+            "baseline": {"passed": base["passed"], "total": base["total"]},
+            "summary": {"payments": len(events), "judged": sum(1 for e in events if e["judged"] == "judged"),
+                        "fired": sum(1 for e in events if e["fired"]), "changed": sum(1 for e in events if e["changed"]),
+                        "stricter": len(stricter), "stricter_taka": sum(e["amount"] or 0 for e in stricter),
+                        "looser": len(looser), "looser_taka": sum(e["amount"] or 0 for e in looser),
+                        "new_freezes": sum(1 for e in events if (e["after"]["actions"] or []) and not (e["before"]["actions"] or []))},
+            "balances": {"before": (base.get("snapshot") or {}).get("balances"), "after": (trial.get("snapshot") or {}).get("balances")},
+            "events": events}

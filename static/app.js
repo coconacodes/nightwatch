@@ -97,6 +97,8 @@ function showRun(run) {
   NW.current = run;
   renderReplay(run);
   renderLedger(run);
+  renderKpis(run);
+  renderStory(run);
   studioRunChanged(run);
 }
 
@@ -139,6 +141,7 @@ async function pollStats() {
     if (s.json) {
       $("#sbSessions").textContent = s.json.sessions;
       $("#sbDemo").textContent = s.json.demo_sessions;
+      if (s.json.p95_ms != null) $("#kLat").textContent = `${s.json.p95_ms} ms`;
       $("#sbLat").textContent = s.json.p50_ms == null ? "no requests yet" : `p50 ${s.json.p50_ms} ms · p95 ${s.json.p95_ms} ms (last ${s.json.decide_requests})`;
     }
   } catch (e) {

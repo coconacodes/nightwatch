@@ -52,10 +52,10 @@ CALLS = {}
 LIMIT, WINDOW_S = 10, 60.0
 
 
-def rate_limited(request):
+def rate_limited(request, bucket="compile"):
     ip = request.client.host if request.client else "?"
     now = time.monotonic()
-    q = CALLS.setdefault(ip, deque())
+    q = CALLS.setdefault((bucket, ip), deque())
     while q and now - q[0] > WINDOW_S:
         q.popleft()
     if len(q) >= LIMIT:
@@ -147,16 +147,68 @@ async def api_evaluate(request: Request):
     return answer(200, demo.evaluate(body.get("rule"), body.get("values")))
 
 
+# ---------------------------------------------------------------- keyword table
+KEYWORDS_FILE = Path(__file__).resolve().parent / "data" / "keywords.json"
+
+
+def keyword_meanings():
+    """The organisers' keyword table, with each {N} row spelled out for the windows it defines."""
+    doc = json.loads(KEYWORDS_FILE.read_text(encoding="utf-8"))
+    out = {}
+    for name, row in doc["keywords"].items():
+        if "{N}" in name:
+            m = re.search(r"N is ([\d, or]+);", row["meaning"])
+            for n in re.findall(r"\d+", m.group(1) if m else ""):
+                out[name.replace("{N}", n)] = {**row, "meaning": row["meaning"].replace("the N minutes", f"the {n} minutes"),
+                                               "template": name}
+        else:
+            out[name] = row
+    return {"source": doc["_source"], "keywords": out}
+
+
+KEYWORDS = keyword_meanings()
+
+
+@router.get("/api/keywords")
+async def api_keywords():
+    return KEYWORDS
+
+
 # ---------------------------------------------------------------- demo nights
+def night_from(body):
+    """None means Night 0. A dict with deliveries is an uploaded night. Anything else is an error."""
+    if body is None or body == {} or (isinstance(body, dict) and body.get("builtin") == "night0"):
+        return None, None
+    if isinstance(body, dict) and body.get("builtin") == "practice":
+        return json.loads(demo.PRACTICE.read_text()), None
+    if isinstance(body, dict) and isinstance(body.get("deliveries"), list) and body["deliveries"]:
+        return body, None
+    return None, "Send a Night file with a deliveries list, or {\"builtin\": \"night0\"}."
+
+
+@router.post("/api/backtest")
+async def api_backtest(request: Request):
+    wait = rate_limited(request, "backtest")
+    if wait:
+        return answer(429, {"ok": False, "error": f"Too many backtests. Try again in {wait} s.", "retry_after_s": wait})
+    body = await read_json(request)
+    if not isinstance(body, dict):
+        return answer(400, {"ok": False, "error": 'Send {"rule_text": "...", "night": {"builtin": "night0"}}.'})
+    night, err = night_from(body.get("night"))
+    if err:
+        return answer(400, {"ok": False, "error": err})
+    try:
+        return answer(200, await demo.backtest(night, body.get("rule_text"), body.get("placement")))
+    except Exception as e:  # noqa: BLE001 - a bad uploaded file must get a plain answer
+        return answer(400, {"ok": False, "error": f"Could not replay this night: {type(e).__name__}"})
+
+
+
 @router.post("/api/demo/replay")
 async def api_demo_replay(request: Request):
-    body = await read_json(request)
-    if body is None or body == {} or (isinstance(body, dict) and body.get("builtin") == "night0"):
-        night = None
-    elif isinstance(body, dict) and isinstance(body.get("deliveries"), list) and body["deliveries"]:
-        night = body
-    else:
-        return answer(400, {"ok": False, "error": "Send a Night file with a deliveries list, or {\"builtin\": \"night0\"}."})
+    night, err = night_from(await read_json(request))
+    if err:
+        return answer(400, {"ok": False, "error": err})
     try:
         return answer(200, {"ok": True, **(await demo.replay(night))})
     except Exception as e:  # noqa: BLE001 - a bad uploaded file must get a plain answer
