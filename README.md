@@ -23,10 +23,12 @@ python tests/replay.py data/night0.json                    # in-process replay o
 python tests/replay.py data/night0.json http://localhost:8000
 python tests/test_engine.py                                  # edge-case tests
 python tests/compile_check.py                                # compiler probe cases (Rule Language 1.7)
+python tests/test_compiler.py                                # 22 hand-written compiler cases
+python tests/test_api.py http://localhost:8000               # black-box HTTP: concurrency, gaps, duplicates, burst
 python tests/test_ui.py                                      # console route tests
 python ui_check.py http://localhost:8000                     # headless browser check + screenshots
 ```
-State is in memory, so run exactly **one worker**.
+State is in memory, so run exactly **one worker** in **one long-running process**. Serverless hosting (for example Vercel) starts several instances that do not share memory, so a night started on one instance is unknown to the next request (`400 UNKNOWN_SESSION`). Use Render, Railway or Fly.
 
 ## Console (for people; the grader never uses it)
 Open `/` or `/ui`. Everything on it comes from the real engine: a demo night is sent through the same `POST /decide` route under a session id that starts with `demo-`.
@@ -64,6 +66,10 @@ Python 3.12, FastAPI, Uvicorn. No database, no environment variables, no API key
 ## Credits
 - [FastAPI](https://fastapi.tiangolo.com/) (MIT), [Uvicorn](https://www.uvicorn.org/) (BSD-3), [httpx](https://www.python-httpx.org/) (BSD-3, tests)
 - `data/night0.json`: the organisers' Night 0 practice file (night P-03), used only as a test fixture.
+
+## Assumptions
+- A rule the parser cannot read is skipped and logged, and the event still answers ACK, instead of `422 COMPILATION_FAILED`. Rule Language §1.8: a 422 always fails that event, and after a failed SESSION_START the night runs with no rules at all, so skipping one rule loses fewer answers. A skipped rule never runs as an always-true condition (tested in `tests/test_compiler.py`).
+- A count over a window the keyword table does not define, or any other undefined description, compiles to a fact the engine does not know, which reads as missing (Rule Language §2).
 
 ## Known limitations
 - The English parser covers the desk's published conventions and the keyword table; unusual wording can make a rule unreadable (it is then skipped).
