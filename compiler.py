@@ -69,6 +69,10 @@ class Text:
 
     def __init__(self, raw):
         s = raw.replace("“", '"').replace("”", '"').replace("’", "'").replace("‘", "'")
+        # Published enum values listed bare after "one of" / "none of" ("one of INTERNAL, NPSB") are values.
+        enum = r"(?:INTERNAL|NPSB|BEFTN|RTGS|ONLINE|POS|STUDENT|SALARIED|BUSINESS|ELDERLY)"
+        s = re.sub(rf"\b(?:none|one) of (?:these:?\s*)?{enum}(?:(?:\s*,\s*(?:or\s+|and\s+)?|\s+or\s+|\s+and\s+){enum})*\b",
+                   lambda m: re.sub(rf"\b{enum}\b", lambda w: '"' + w.group(0) + '"', m.group(0)), s)
         self.quotes = []
         self.parens = []
         self.lists = []
@@ -132,7 +136,8 @@ def compile_text(raw):
     # ---- cut the outcome out, keep the condition
     c = s
     c = re.sub(r"[^.,;:]*\b(further rules|more rules|other rules|later rules|remaining rules|keep checking|"
-               r"check(ing)? the rest|continue checking|carry on checking|stop checking|keep going|stop there)\b[^.,;:]*",
+               r"check(ing)? the rest|continue checking|carry on checking|stop checking|keep going|stop there)\b"
+               r"(?:(?!\b(?:when|whenever|if)\b)[^.,;:])*",
                " ", c)
     c = re.sub(r"\bonce (that|this|it|the rule) (matches|has matched|happens)\b", " ", c)
     c = re.sub(r"\b(and\s+)?(also\s+)?freez\w*\s+(the|their|this|that|its|the customer's)?\s*account\b", " ", c)
@@ -178,8 +183,9 @@ def premask(c, T):
     c = re.sub(r"\bcontains? any of (?:these|the following)(?:\s*,?\s*ignoring case)?(?: \w+)?\s*:?", " zcontains ", c)
     c = re.sub(r"\b(?:one|any one|any|all|none) of an empty list of (?:values|conditions)(?:\s*,\s*which (?:is|are) "
                r"(?:never|always) true)?", lambda m: " " + m.group(0).split(" of ")[0].replace(" ", "_") + "_zempty ", c)
-    c = re.sub(r",?\s*\b(?:this one also counts|including this one|this one included|counting this one|"
-               r"including the current one|this one counts too|this one counts as well|plus this one)\b\s*,?", " zinc ", c)
+    this = r"this (?:one|transfer|payment|event|cash-out|card payment|bill payment|login)"
+    c = re.sub(rf",?\s*\b(?:{this} also counts|including {this}|{this} included|counting {this}(?: too| as well)?|"
+               rf"including the current one|{this} counts(?: too| as well)?|plus {this})\b\s*,?", " zinc ", c)
     kinds = r"(?:transfers?|mfs cash-outs?|cash-outs?|card payments?|bill payments?|logins?|mfs cashouts?)"
     c = re.sub(rf"\b{kinds}(?:(?:\s*,\s*or\s+|\s*,\s*and\s+|\s*,\s*|\s+or\s+|\s+and\s+){kinds})+",
                lambda m: re.sub(r"\s*,\s*or\s+|\s*,\s*and\s+|\s*,\s*|\s+or\s+|\s+and\s+", "/", m.group(0)), c)
@@ -199,6 +205,7 @@ def premask(c, T):
         return f" zl{len(T.lists) - 1}l "
     c = lst.sub(mk, c)
     c = lst2.sub(mk, c)
+    c = re.sub(rf"(?<=of )(?:these|the following):?\s*({item})(?![\w/])", mk, c)
     return re.sub(r"\s+", " ", c)
 
 
