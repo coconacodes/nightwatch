@@ -532,7 +532,7 @@ def identify_fact(t, W, inc, L):
     if bill and W is not None:
         return "f.bills_20m" if W == 20 else f"f.bills_{W}m"
     if W is not None or (since and has(t, "minutes")):
-        raise CompileError(f"unknown windowed feature: {t}")
+        return "unknown.windowed_feature"  # Rule Language 2: a window the table lacks reads as missing
     # --- event fields
     if has(t, "account age", "account was opened", "opened the account", "days old", "age of the account",
            "account has been open", "account is"):
