@@ -22,8 +22,34 @@ uvicorn app:app --port 8000 --workers 1
 python tests/replay.py data/night0.json                    # in-process replay of Night 0
 python tests/replay.py data/night0.json http://localhost:8000
 python tests/test_engine.py                                  # edge-case tests
+python tests/compile_check.py                                # compiler probe cases (Rule Language 1.7)
+python tests/test_ui.py                                      # console route tests
+python ui_check.py http://localhost:8000                     # headless browser check + screenshots
 ```
 State is in memory, so run exactly **one worker**.
+
+## Console (for people; the grader never uses it)
+Open `/` or `/ui`. Everything on it comes from the real engine: a demo night is sent through the same `POST /decide` route under a session id that starts with `demo-`.
+
+![Night replay](docs/screenshots/replay-1366x768.png)
+
+- **Night replay**: the arrival lane above the seq lane, with connectors. A pink crossing means an event arrived early and waited for its turn. Play, pause, step, speed and restart. Drop any Night JSON file to replay it.
+- **Decision inspector** (select a card): the money before and after, each rule in evaluation order with every leaf's value and result, the facts, and the request and response JSON.
+- **Rule Studio**: English in, exact rule out, with the stages (parser, schema check, text cross-check) and their timings. *Try on event* judges the new rule against a stored event of the demo night, read-only.
+- **Ledger and risk**: balance chart per account, analyst capacity per hour, open holds, frozen accounts.
+- **Status bar**: health, sessions, and p50/p95 latency of `/decide` over the last 100 requests.
+
+| Route | What it does |
+|---|---|
+| `GET /ui`, `GET /` | the console page (`static/`) |
+| `POST /api/demo/replay` | `{"builtin":"night0"}` or a Night file → every delivery with status, body, latency, expected answer and match |
+| `GET /api/session/{id}` | snapshot of a demo night (balances, holds, capacity, live ruleset); non-`demo-` ids get 404 |
+| `POST /api/compile` | `{"text": ...}` → rule, cross-check, stages, cache flag; 10 calls per minute per IP |
+| `POST /api/try-rule` | `{session_id, rule_text, seq}` → each leaf's value and result; changes nothing |
+| `POST /api/evaluate` | judge a compiled rule against values you give |
+| `GET /api/stats` | health, session counts, p50/p95 of `/decide` |
+
+All data is escaped before it is put on the page; memos and rule texts are shown as text, never markup. No CDN, no build step, no external files: plain HTML, CSS and JavaScript. See `docs/UI_WALKTHROUGH.md`.
 
 ## Deploy (Render)
 New Web Service from this repo → it picks up `render.yaml` (build `pip install -r requirements.txt`, start `uvicorn app:app --host 0.0.0.0 --port $PORT --workers 1`). Any host that runs one long-lived Python process works (Railway, Fly). Not suitable for multi-instance serverless: state is per process.

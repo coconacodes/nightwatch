@@ -3,211 +3,101 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Night Watch · Byte City Bank rule engine</title>
-<style>
-  :root {
-    --bg: #f6f5fb; --card: #ffffff; --ink: #14112b; --muted: #4a4568; --line: #d9d5ea;
-    --accent: #5b21b6; --accent-soft: #ede9fe;
-    --good: #046c4e; --good-soft: #def7ec; --warn: #8a4b00; --warn-soft: #fdf1dc;
-    --stop: #b01c1c; --stop-soft: #fde8e8;
-    --r: 12px; --gap: 18px; --fs: 18px; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: var(--fs)/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  header { background: var(--ink); color: #fff; padding: 18px 28px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
-  header h1 { margin: 0; font-size: 32px; letter-spacing: .5px; }
-  header p { margin: 0; color: #dcd7f5; flex: 1; min-width: 280px; }
-  .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-weight: 700; font-size: 15px; letter-spacing: .4px; }
-  .live { background: var(--good-soft); color: var(--good); }
-  .down { background: var(--stop-soft); color: var(--stop); }
-  .wait { background: var(--warn-soft); color: var(--warn); }
-  main { max-width: 1400px; margin: 0 auto; padding: 22px 24px 40px; display: grid; gap: var(--gap); }
-  .pipeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
-  .stage { background: var(--card); border: 2px solid var(--line); border-radius: var(--r); padding: 12px 14px; transition: all .25s; }
-  .stage b { display: block; font-size: 19px; }
-  .stage span { color: var(--muted); font-size: 15px; }
-  .stage.on { border-color: var(--accent); background: var(--accent-soft); }
-  .grid { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); gap: var(--gap); align-items: start; }
-  section { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 20px 22px; }
-  h2 { margin: 0 0 6px; font-size: 28px; }
-  .sub { color: var(--muted); margin: 0 0 14px; }
-  textarea { width: 100%; min-height: 150px; font: 17px/1.45 var(--mono); padding: 12px; border: 2px solid var(--line); border-radius: 10px; color: var(--ink); resize: vertical; }
-  textarea:focus { outline: none; border-color: var(--accent); }
-  button { font: 600 17px system-ui, sans-serif; border-radius: 10px; padding: 10px 18px; border: 2px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; }
-  button.ghost { background: #fff; color: var(--accent); padding: 6px 12px; font-size: 15px; }
-  button:disabled { opacity: .55; cursor: wait; }
-  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
-  .out { margin-top: 14px; }
-  .empty { color: var(--muted); border: 2px dashed var(--line); border-radius: 10px; padding: 16px; }
-  .error { color: var(--stop); background: var(--stop-soft); border-radius: 10px; padding: 12px 14px; font-weight: 600; }
-  .outcome { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
-  .d-APPROVE { background: var(--good-soft); color: var(--good); }
-  .d-HOLD { background: var(--warn-soft); color: var(--warn); }
-  .d-DECLINE { background: var(--stop-soft); color: var(--stop); }
-  .d-ACK { background: #eef0f4; color: #2f3547; }
-  .tag { background: var(--accent-soft); color: var(--accent); }
-  .tree, .tree ul { list-style: none; margin: 0; padding-left: 22px; }
-  .tree { padding-left: 0; }
-  .tree li { margin: 5px 0; }
-  .grp { font-weight: 700; color: var(--accent); }
-  code, .mono { font-family: var(--mono); font-size: 16px; }
-  .leaf code.f { background: #f1eefc; padding: 1px 6px; border-radius: 6px; }
-  .leaf .op { font-weight: 700; margin: 0 6px; }
-  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
-  .chip { font: 15px var(--mono); background: #eef0f4; border-radius: 6px; padding: 2px 8px; }
-  details { margin-top: 12px; }
-  summary { cursor: pointer; color: var(--muted); font-weight: 600; }
-  pre { background: #14112b; color: #e9e6ff; border-radius: 10px; padding: 12px; overflow: auto; font: 14px/1.45 var(--mono); max-height: 360px; }
-  .scroll { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 16px; }
-  th { text-align: left; color: var(--muted); font-weight: 600; border-bottom: 2px solid var(--line); padding: 8px 6px; }
-  td { border-bottom: 1px solid var(--line); padding: 8px 6px; vertical-align: top; }
-  .ok { color: var(--good); font-weight: 700; } .bad { color: var(--stop); font-weight: 700; }
-  .why { color: var(--muted); font-size: 15px; }
-  .summary { font-size: 22px; font-weight: 700; margin: 6px 0 12px; }
-  footer { text-align: center; color: var(--muted); font-size: 15px; padding-bottom: 24px; }
-  @media (max-width: 1050px) { .grid { grid-template-columns: 1fr; } .pipeline { grid-template-columns: 1fr 1fr; } }
-</style>
+<meta name="description" content="Night Watch console: watch Byte City Bank's fraud rule engine decide a night of events.">
+<title>Night Watch · Byte City Bank</title>
+<link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
-<header>
-  <h1>Night Watch</h1>
-  <p>Byte City Bank's real-time fraud rule engine: the risk desk speaks a rule in English, Night Watch turns it into an exact rule and applies it to every event of the night.</p>
-  <span id="health" class="badge wait">CHECKING…</span>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#2f1f5a" stroke="#ff3d9a" stroke-width="2"/><path d="M6 21c4-6 9-9 14-9s10 3 14 9c-4 6-9 9-14 9s-10-3-14-9z" fill="none" stroke="#ff9a3d" stroke-width="2.4"/><circle cx="20" cy="21" r="4.5" fill="#ff3d9a"/></svg>
+      <div><b>NIGHT WATCH · Byte City Bank</b><span>Fraud rule engine console</span></div>
+    </div>
+    <label class="sr" for="picker">Demo night</label>
+    <select id="picker" class="pick"><option>No night run yet</option></select>
+    <span class="drop" id="drop" role="button" tabindex="0" aria-label="Choose or drop a Night JSON file">Drop a Night JSON file, or choose one</span>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+    <button class="btn primary" id="runBtn">Run Night 0</button>
+  </div>
 </header>
 
-<main>
-  <div class="pipeline" id="pipeline">
-    <div class="stage" data-s="0"><b>1 · Validate</b><span>Reject bad events with exact error codes</span></div>
-    <div class="stage" data-s="1"><b>2 · Order</b><span>Put late, duplicate and out-of-order events back in seq order</span></div>
-    <div class="stage" data-s="2"><b>3 · Compile</b><span>English rule → exact condition, outcome, stop</span></div>
-    <div class="stage" data-s="3"><b>4 · Decide</b><span>Balance, frozen, rules, hold capacity, freeze</span></div>
-    <div class="stage" data-s="4"><b>5 · Explain</b><span>Matched rules, reasons and every fact used</span></div>
+<main class="wrap">
+  <section class="hero" aria-labelledby="heroTitle">
+    <div>
+      <h1 id="heroTitle">Every event of the night, put back in order and decided</h1>
+      <p>The top lane is the order events reached the server. The bottom lane is the order the engine processed them. A pink line crossing over means an event arrived early and waited for its turn. Select any card to see why it was decided that way.</p>
+    </div>
+    <div class="score" id="score" aria-live="polite"></div>
+  </section>
+
+  <section class="panel" aria-label="Night replay">
+    <div class="controls">
+      <button class="btn icon" id="playBtn" aria-label="Play"></button>
+      <button class="btn icon" id="stepBtn" aria-label="Step forward one"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4l10 8-10 8z" fill="currentColor"/><rect x="16" y="4" width="3" height="16" fill="currentColor"/></svg></button>
+      <button class="btn icon" id="restartBtn" aria-label="Restart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2-5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M4 3v6h6" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button>
+      <label for="speed">Speed</label>
+      <select id="speed" class="pick"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+      <span class="step" id="stepInfo" aria-live="polite"></span>
+    </div>
+    <div class="lanes" id="lanes"><div class="empty">Run Night 0 or drop a Night file to watch the engine work.</div></div>
+  </section>
+
+  <div class="tabs" role="tablist" aria-label="Console sections">
+    <button role="tab" id="tabStudio" aria-controls="panelStudio" aria-selected="true">Rule Studio</button>
+    <button role="tab" id="tabLedger" aria-controls="panelLedger" aria-selected="false" tabindex="-1">Ledger and risk</button>
   </div>
 
-  <div class="grid">
-    <section>
-      <h2>Rule compiler</h2>
-      <p class="sub">Type a fraud rule the way the risk desk says it. Night Watch shows the exact rule it will enforce.</p>
-      <div class="row" id="presets"></div>
-      <textarea id="rule" spellcheck="false"></textarea>
-      <div class="row"><button id="compileBtn">Compile rule</button><span class="why">Plain English in, exact rule out. No AI service is called at run time.</span></div>
-      <div class="out" id="compileOut"><div class="empty">The compiled rule appears here.</div></div>
-    </section>
+  <section id="panelStudio" role="tabpanel" aria-labelledby="tabStudio" class="studio">
+    <div class="panel">
+      <h2>Write a rule the way the desk says it</h2>
+      <p class="muted">Pick an example from the night, or type your own. Ctrl+Enter compiles.</p>
+      <div class="chips" id="examples"></div>
+      <label class="sr" for="ruleText">Rule in plain English</label>
+      <textarea id="ruleText" spellcheck="false"></textarea>
+      <div class="tryrow"><button class="btn primary" id="compileBtn">Compile</button>
+        <span class="muted">A deterministic parser compiles rules: no LLM and no API key, so the same text always gives the same rule.</span></div>
+    </div>
+    <div class="panel">
+      <div class="pipe" id="pipe" aria-label="Compile stages"></div>
+      <div id="studioOut" aria-live="polite"><div class="empty">The compiled rule appears here.</div></div>
+      <div class="tryrow"><label for="tryEvent"><b>Try on event</b></label><select id="tryEvent"></select><button class="btn" id="tryBtn">Judge this event</button></div>
+      <div id="tryOut" aria-live="polite"></div>
+    </div>
+  </section>
 
-    <section>
-      <h2>Replay a night</h2>
-      <p class="sub">Runs the organisers' practice night (Night 0, P-03) through the real <code>/decide</code> endpoint, including the out-of-order wave, and checks every answer against the expected one.</p>
-      <div class="row"><button id="replayBtn">Run Night 0</button><span class="why">Events 3 and 4 arrive in the wrong order on purpose.</span></div>
-      <div class="out" id="replayOut"><div class="empty">Results appear here: one row per event, in seq order.</div></div>
-    </section>
-  </div>
-</main>
-<footer>Graded API: <code>GET /health</code> · <code>POST /decide</code> · this page is a demo and is not used by the grader. Service status: <a href="/status">/status</a></footer>
-
-<script>
-const PRESETS = {
-  "Night 0 · R-ATO-02": "Decline it as an account takeover and freeze the account when three things come together: the customer's latest SIM swap was 60 minutes ago or less, it's a transfer to a payee this customer has never paid before, and either the amount is at least 50000 Taka or this account already made at least 1 outgoing payment (a transfer, MFS cash-out, card payment or bill payment) in the 10 minutes before this one. Once that matches, don't check any further rules.",
-  "Night 0 · R-ATO-03": "If the customer has failed to log in 2 or more times in the 45 minutes before this event, and their SIM was swapped 60 minutes ago or less, hold it for the analysts as an account takeover, and keep checking the rest.",
-  "Mule": "Decline it as mule activity and freeze the account if the number of different accounts that sent transfers to the same payee account in the 60 minutes before this one, this one also counts, is 3 or more. Don't check any further rules.",
-  "Scam memo": "If either the memo contains any of these, ignoring case: \"lottery\", \"prize\", \"bonus\" or the payee's name is one of \"Rakib Traders\", \"Lucky Shop\", then hold it as a social engineering scam, and keep checking the rest."
-};
-const OPS = {eq: "=", neq: "≠", gt: ">", gte: "≥", lt: "<", lte: "≤", in: "is one of", not_in: "is none of", contains_any: "contains any of", is_missing: "is missing"};
-const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
-const val = (v) => esc(JSON.stringify(v));
-
-function light(stages) {
-  document.querySelectorAll(".stage").forEach((el) => el.classList.toggle("on", stages.includes(+el.dataset.s)));
-}
-
-function tree(c) {
-  if (c.all) return c.all.length ? `<span class="grp">ALL of these</span><ul>${c.all.map((x) => `<li>${tree(x)}</li>`).join("")}</ul>` : `<span class="grp">ALL of nothing</span> (always true)`;
-  if (c.any) return c.any.length ? `<span class="grp">ANY of these</span><ul>${c.any.map((x) => `<li>${tree(x)}</li>`).join("")}</ul>` : `<span class="grp">ANY of nothing</span> (never true)`;
-  if (c.not) return `<span class="grp">NOT</span><ul><li>${tree(c.not)}</li></ul>`;
-  const v = c.op === "is_missing" ? "" : `<code>${val(c.value)}</code>`;
-  return `<span class="leaf"><code class="f">${esc(c.fact)}</code><span class="op">${esc(OPS[c.op] || c.op)}</span>${v}</span>`;
-}
-
-async function post(url, body) {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 15000);
-  try {
-    const r = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body || {}), signal: ctrl.signal});
-    return await r.json();
-  } finally { clearTimeout(timer); }
-}
-
-async function compileRule() {
-  const btn = $("compileBtn"), out = $("compileOut");
-  btn.disabled = true; out.innerHTML = `<div class="empty">Compiling…</div>`; light([2]);
-  try {
-    const res = await post("/api/compile", {text: $("rule").value});
-    if (!res.ok) { out.innerHTML = `<div class="error">${esc(res.error)}</div>`; return; }
-    const r = res.rule;
-    out.innerHTML = `
-      <div class="outcome">
-        <span class="badge d-${esc(r.decision)}">${esc(r.decision)}</span>
-        <span class="badge tag">reason: ${esc(r.reason)}</span>
-        ${r.freeze ? `<span class="badge d-DECLINE">FREEZE ACCOUNT</span>` : ""}
-        <span class="badge ${r.stop ? "d-DECLINE" : "d-ACK"}">${r.stop ? "STOP after match" : "keep checking"}</span>
+  <section id="panelLedger" role="tabpanel" aria-labelledby="tabLedger" hidden>
+    <div class="stats" id="stats"></div>
+    <div class="ledger">
+      <div class="panel"><h2>Balances across the night</h2><p class="muted">Amber points are holds, red points are declines.</p><div id="charts"><div class="empty">Run a night to see balances.</div></div></div>
+      <div class="panel">
+        <h2>Analyst capacity</h2><div id="capacity"></div>
+        <h3>Open holds</h3><ul class="list" id="holds"></ul>
+        <h3>Frozen accounts</h3><ul class="list" id="frozen"></ul>
       </div>
-      <div><b>When</b></div>
-      <ul class="tree"><li>${tree(r.when)}</li></ul>
-      <div style="margin-top:10px"><b>Facts this rule reads</b></div>
-      <div class="chips">${res.facts_read.length ? res.facts_read.map((f) => `<span class="chip">${esc(f)}</span>`).join("") : `<span class="why">only fields of the event itself</span>`}</div>
-      <details><summary>Exact rule (JSON)</summary><pre>${esc(JSON.stringify(r, null, 2))}</pre></details>`;
-  } catch (e) {
-    out.innerHTML = `<div class="error">The service did not answer in time. Check the status badge and try again.</div>`;
-  } finally { btn.disabled = false; }
-}
+    </div>
+  </section>
+</main>
 
-async function replay() {
-  const btn = $("replayBtn"), out = $("replayOut");
-  btn.disabled = true; out.innerHTML = `<div class="empty">Replaying the night…</div>`; light([0, 1, 2, 3, 4]);
-  try {
-    const res = await post("/api/replay");
-    const rows = res.rows.map((r) => {
-      const b = r.response, d = b.decision || "ERROR";
-      const ok = !r.problems.length;
-      const facts = b.facts && Object.keys(b.facts).length ? `<div class="chips">${Object.entries(b.facts).map(([k, v]) => `<span class="chip">${esc(k)} = ${val(v)}</span>`).join("")}</div>` : "";
-      return `<tr>
-        <td class="mono">${r.seq}${r.wave !== "seq" ? `<div class="why">arrived #${r.arrival}</div>` : ""}</td>
-        <td class="${ok ? "ok" : "bad"}">${ok ? "MATCH" : "DIFF"}${ok ? "" : `<div class="why">${esc(r.problems.join("; "))}</div>`}</td>
-        <td><b>${esc(r.type)}</b>${r.amount ? `<div class="why">${r.amount.toLocaleString()} Taka</div>` : ""}</td>
-        <td><span class="badge d-${esc(d)}">${esc(d)}</span><div class="why">${esc((b.reason_codes || [b.error]).join(", "))}</div></td>
-        <td class="mono" style="white-space:nowrap">${esc((b.matched_rules || []).join(", ") || "–")}</td>
-        <td class="mono">${b.balance_after != null ? b.balance_after.toLocaleString() : "–"}</td>
-        <td>${b.explanation ? `<div class="why">${esc(b.explanation.split("; facts:")[0])}</div>` : ""}${facts}</td>
-      </tr>`;
-    }).join("");
-    const all = res.passed === res.total;
-    out.innerHTML = `<div class="summary ${all ? "ok" : "bad"}">${res.passed} / ${res.total} answers match the organisers' expected answers</div>
-      <div class="scroll"><table><thead><tr><th>seq</th><th>check</th><th>event</th><th>decision</th><th>rules</th><th>balance after</th><th>why</th></tr></thead><tbody>${rows}</tbody></table></div>`;
-  } catch (e) {
-    out.innerHTML = `<div class="error">The replay did not finish. Check the status badge and try again.</div>`;
-  } finally { btn.disabled = false; }
-}
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-labelledby="inspTitle" role="dialog" aria-modal="true">
+  <header><h2 id="inspTitle">Decision</h2><span id="inspChip"></span>
+    <button class="btn icon" id="closeInspector" aria-label="Close the inspector"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4"/></svg></button></header>
+  <div id="inspBody"></div>
+</aside>
 
-async function health() {
-  const el = $("health");
-  try {
-    const r = await fetch("/health");
-    const ok = r.ok && (await r.json()).status === "ok";
-    el.className = "badge " + (ok ? "live" : "down"); el.textContent = ok ? "LIVE" : "DOWN";
-  } catch (e) { el.className = "badge down"; el.textContent = "DOWN"; }
-}
+<footer class="statusbar" aria-label="Service status">
+  <span><span class="dot" id="sbDot"></span><b id="sbHealth">Checking…</b></span>
+  <span>Grader sessions <b id="sbSessions">–</b></span>
+  <span>Demo nights <b id="sbDemo">–</b></span>
+  <span>/decide latency <b id="sbLat">–</b></span>
+  <span class="muted">Graded: GET /health, POST /decide</span>
+</footer>
 
-Object.keys(PRESETS).forEach((name, i) => {
-  const b = document.createElement("button");
-  b.className = "ghost"; b.textContent = name;
-  b.onclick = () => { $("rule").value = PRESETS[name]; compileRule(); };
-  $("presets").appendChild(b);
-});
-$("rule").value = PRESETS["Night 0 · R-ATO-02"];
-$("compileBtn").onclick = compileRule;
-$("replayBtn").onclick = replay;
-health();
-</script>
+<script src="/static/app.js"></script>
+<script src="/static/replay.js"></script>
+<script src="/static/inspector.js"></script>
+<script src="/static/studio.js"></script>
+<script src="/static/ledger.js"></script>
 </body>
 </html>

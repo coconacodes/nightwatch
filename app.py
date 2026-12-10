@@ -12,8 +12,9 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
-import demo
+import ui_api
 from compiler import CompileError, compile_ruleset
 from engine import ACK, MONEY, Invalid, Night, fingerprint, parse_ts, validate_event
 
@@ -35,35 +36,25 @@ async def health():
     return {"status": "ok"}
 
 
-# ---------------------------------------------------------------- web demo (not graded)
+# ---------------------------------------------------------------- console (not graded)
+# The console's routes live in ui_api.py; app.py only mounts them. The timer
+# measures /decide and passes every byte through unchanged.
 
-PAGE = Path(__file__).resolve().parent / "static" / "index.html"
+STATIC = Path(__file__).resolve().parent / "static"
+app.include_router(ui_api.router)
+app.mount("/static", StaticFiles(directory=STATIC), name="static")
+app.add_middleware(ui_api.DecideTimer)
 
 
 @app.get("/", response_class=HTMLResponse)
 async def page():
-    return HTMLResponse(PAGE.read_text(encoding="utf-8"))
+    return HTMLResponse((STATIC / "index.html").read_text(encoding="utf-8"))
 
 
 @app.get("/status")
 async def status():
     return {"service": "Night Watch", "status": "ok", "endpoints": ["GET /health", "POST /decide"],
             "nights_in_memory": len(NIGHTS)}
-
-
-@app.post("/api/compile")
-async def api_compile(request: Request):
-    try:
-        body = json.loads(await request.body())
-    except (ValueError, UnicodeDecodeError):
-        return reply(400, {"ok": False, "error": "Send JSON like {\"text\": \"...\"}."})
-    text = body.get("text") if isinstance(body, dict) else None
-    return reply(200, demo.compile_one(text))
-
-
-@app.post("/api/replay")
-async def api_replay():
-    return reply(200, await demo.replay())
 
 
 @app.post("/decide")
