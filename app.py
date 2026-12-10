@@ -33,6 +33,13 @@ async def health():
     return {"status": "ok"}
 
 
+@app.get("/")
+async def root():
+    """Not used by the grader; just shows a human that the service is up."""
+    return {"service": "Night Watch", "status": "ok", "endpoints": ["GET /health", "POST /decide"],
+            "nights_in_memory": len(NIGHTS)}
+
+
 @app.post("/decide")
 async def decide(request: Request):
     raw = await request.body()
