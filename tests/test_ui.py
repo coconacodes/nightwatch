@@ -36,6 +36,38 @@ async def main():
            and all("latency_ms" in x for x in j["rows"]))
         sid = j["session_id"]
 
+        # keyword table: the organisers' meanings, with {N} rows spelled out
+        r = await c.get("/api/keywords")
+        kw = r.json()["keywords"]
+        ok("keyword table has the organisers' meaning for f.failed_logins_45m",
+           "45 minutes before this event" in kw["f.failed_logins_45m"]["meaning"])
+        import engine
+        ok("keyword table and engine agree on every feature and built-in",
+           set(engine.FEATURES) | set(engine.BUILTINS) == {k for k, v in kw.items() if v["kind"] in ("feature", "built-in")})
+
+        # backtest: the night replayed with and without a new rule, both through /decide
+        ui_api.CALLS.clear()
+        r = await c.post("/api/backtest", json={"rule_text": "Hold it as a social engineering scam if the memo contains any of these: \"bonus\". Keep checking the rest.",
+                                                "night": {"builtin": "night0"}})
+        bt = r.json()
+        ev6 = next(e for e in bt["events"] if e["seq"] == 6)
+        ok("backtest on Night 0: the new rule fires on seq 6 and adds its reason",
+           r.status_code == 200 and bt["summary"]["fired"] == 1 and ev6["after"]["reason_codes"] == ["ACCOUNT_TAKEOVER", "SOCIAL_ENGINEERING_SCAM"]
+           and ev6["before"]["reason_codes"] == ["ACCOUNT_TAKEOVER"], json.dumps(bt.get("summary")))
+        ok("backtest baseline still 7/7", bt["baseline"] == {"passed": 7, "total": 7})
+        r = await c.post("/api/backtest", json={"rule_text": "nonsense", "night": {"builtin": "night0"}})
+        ok("backtest with an unreadable rule says so", r.status_code == 200 and r.json()["ok"] is False)
+        r = await c.post("/api/backtest", json={"rule_text": "x", "night": {"nope": 1}})
+        ok("backtest with a bad night is a 400", r.status_code == 400)
+
+        # the team-made practice night replays through the real engine and has no expected answers
+        r = await c.post("/api/demo/replay", json={"builtin": "practice"})
+        pj = r.json()
+        dec = {x["seq"]: x["response"].get("decision") for x in pj["rows"]}
+        ok("practice night replays: holds, declines, a freeze, capacity overflow",
+           r.status_code == 200 and pj["total"] == 0 and dec[5] == "DECLINE" and dec[9] == "HOLD" and dec[15] == "DECLINE"
+           and "A-201" in pj["snapshot"]["frozen"] and any(x["response"].get("reason_codes") == ["HOLD_CAPACITY_EXCEEDED"] for x in pj["rows"]))
+
         # session snapshot: demo only
         r = await c.get(f"/api/session/{sid}")
         ok("snapshot of a demo night", r.status_code == 200 and r.json()["balances"] == {"A-113": 65000})
