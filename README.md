@@ -19,8 +19,8 @@ keeps each night's balances, holds and freezes, and survives messy delivery.
 ```bash
 pip install -r requirements.txt
 uvicorn app:app --port 8000 --workers 1
-python tests/replay.py tests/night0.json                    # in-process replay of Night 0
-python tests/replay.py tests/night0.json http://localhost:8000
+python tests/replay.py data/night0.json                    # in-process replay of Night 0
+python tests/replay.py data/night0.json http://localhost:8000
 python tests/test_engine.py                                  # edge-case tests
 ```
 State is in memory, so run exactly **one worker**.
@@ -37,7 +37,7 @@ Python 3.12, FastAPI, Uvicorn. No database, no environment variables, no API key
 
 ## Credits
 - [FastAPI](https://fastapi.tiangolo.com/) (MIT), [Uvicorn](https://www.uvicorn.org/) (BSD-3), [httpx](https://www.python-httpx.org/) (BSD-3, tests)
-- `tests/night0.json`: the organisers' Night 0 practice file (night P-03), used only as a test fixture.
+- `data/night0.json`: the organisers' Night 0 practice file (night P-03), used only as a test fixture.
 
 ## Known limitations
 - The English parser covers the desk's published conventions and the keyword table; unusual wording can make a rule unreadable (it is then skipped).

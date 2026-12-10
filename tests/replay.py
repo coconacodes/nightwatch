@@ -1,8 +1,8 @@
 """Replay a night file (Night 0 format) against the service and diff every graded field.
 
 Usage:
-  python tests/replay.py tests/night0.json                 # in-process, no server needed
-  python tests/replay.py tests/night0.json https://URL     # against a deployed service
+  python tests/replay.py data/night0.json                 # in-process, no server needed
+  python tests/replay.py data/night0.json https://URL     # against a deployed service
 """
 import asyncio
 import json
