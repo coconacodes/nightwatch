@@ -15,6 +15,7 @@
   --c-ack: #b9b4cc;
   --c-on-chip: #1a1033;
   --c-focus: #ff9a3d;
+  --c-city: #241040;
   --c-code-key: #ff9ad0;
   --c-code-str: #9ff0c8;
   --c-code-num: #ffd38a;
@@ -196,3 +197,41 @@ details summary { cursor: pointer; color: var(--c-soft); font-weight: 600; margi
 
 @media (max-width: 1100px) { .studio, .ledger { grid-template-columns: 1fr; } .stats { grid-template-columns: repeat(3, 1fr); } .json2 { grid-template-columns: 1fr; } .hero { grid-template-columns: 1fr; } .score { text-align: left; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } svg.connect path { stroke-dashoffset: 0; } }
+
+/* ------------------------------------------------------------ skyline hero */
+.skyhero { position: relative; margin: var(--sp-4) 0 0; border-radius: var(--r-md); overflow: hidden; border: 1px solid var(--c-border); box-shadow: var(--shadow); }
+.skyhero svg { display: block; width: 100%; height: clamp(300px, 46vh, 440px); }
+.skytext { position: absolute; top: var(--sp-5); left: var(--sp-5); max-width: 500px; z-index: 2; pointer-events: none; }
+.skytext h1 { margin: 0; font-size: clamp(44px, 6vw, 84px); line-height: 0.95; font-weight: 800; letter-spacing: -2px;
+  background: linear-gradient(90deg, #fff 0%, #ffd9ec 45%, var(--c-orange) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.skytext p { margin: var(--sp-3) 0 0; color: var(--c-soft); font-size: var(--fs-md); text-shadow: 0 1px 8px rgba(10, 4, 30, 0.9); }
+.skyhero .legend { position: absolute; left: var(--sp-4); bottom: var(--sp-3); display: flex; gap: var(--sp-4); font-size: var(--fs-sm); color: var(--c-soft); background: rgba(18, 10, 42, 0.75); padding: var(--sp-1) var(--sp-3); border-radius: var(--r-pill); }
+.skyhero .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: var(--sp-1); }
+#sky .tower { cursor: pointer; outline: none; }
+#sky .tower .body { fill: #2b1a52; stroke: #4c3a85; stroke-width: 1; transition: fill var(--t-fast); }
+#sky .tower:hover .body, #sky .tower:focus .body { fill: #3a2470; stroke: var(--c-orange); stroke-width: 2; }
+#sky .tower .win { fill: #3b2a63; opacity: 0.6; transition: fill 220ms ease-out, opacity 220ms ease-out; }
+#sky .tower .beacon { fill: transparent; }
+#sky .tower .beacon.on { animation: beacon 1.6s ease-in-out infinite; filter: drop-shadow(0 0 8px currentColor); }
+#sky .tlabel { fill: var(--c-text); font: 600 13px var(--font-data); }
+#sky .tlabel.t2 { fill: var(--c-soft); font: 11px var(--font-data); }
+#sky .tower.lit .body { stroke-width: 1.5; }
+@keyframes beacon { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+.kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--sp-3); margin: var(--sp-4) 0 var(--sp-5); }
+.kpi { border: 1px solid var(--c-border); border-radius: var(--r-md); padding: var(--sp-3) var(--sp-4); background: var(--c-panel); }
+.kpi b { display: block; font-size: var(--fs-xxl); line-height: 1.1; font-weight: 800; }
+.kpi b small { font-size: var(--fs-md); font-weight: 600; color: var(--c-soft); }
+.kpi:first-child b { color: var(--c-approve); }
+.kpi > span { color: var(--c-soft); font-size: var(--fs-sm); }
+.storypanel { margin-bottom: var(--sp-5); }
+.story { list-style: none; margin: var(--sp-3) 0 0; padding: 0; position: relative; }
+.story::before { content: ""; position: absolute; left: 52px; top: 6px; bottom: 6px; width: 2px; background: var(--c-border); }
+.story li { display: grid; grid-template-columns: 44px auto 1fr auto; gap: var(--sp-3); align-items: baseline; padding: var(--sp-2) 0; }
+.story time { font: 600 var(--fs-sm) var(--font-data); color: var(--c-muted); }
+.story .chip { position: relative; z-index: 1; min-width: 72px; text-align: center; }
+button.link { background: none; border: 0; color: var(--c-orange); text-decoration: underline; font-size: var(--fs-sm); padding: 0; }
+h2.ph { display: flex; align-items: baseline; gap: var(--sp-4); flex-wrap: wrap; margin-bottom: var(--sp-1); }
+h2.ph .score { font-size: var(--fs-md); font-weight: 600; }
+h2.ph .score .big { display: inline; font-size: var(--fs-lg); }
+h2.ph .score .muted { display: inline; margin-left: var(--sp-1); }
+@media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, 1fr); } .skytext { position: static; padding: var(--sp-4); max-width: none; } .story li { grid-template-columns: 44px auto 1fr; } .story li button { grid-column: 3; justify-self: start; } }

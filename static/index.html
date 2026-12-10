@@ -23,15 +23,32 @@
 </header>
 
 <main class="wrap">
-  <section class="hero" aria-labelledby="heroTitle">
-    <div>
-      <h1 id="heroTitle">Every event of the night, put back in order and decided</h1>
-      <p>The top lane is the order events reached the server. The bottom lane is the order the engine processed them. A pink line crossing over means an event arrived early and waited for its turn. Select any card to see why it was decided that way.</p>
+  <section class="skyhero" aria-labelledby="heroTitle">
+    <div class="skytext">
+      <h1 id="heroTitle">Night Watch</h1>
+      <p>Byte City Bank's fraud desk writes its rules in plain English. Night Watch compiles them, puts every event back in order and decides it, with the facts to prove it. Each tower is one event tonight, lit in the colour of its decision. Select one to see why.</p>
     </div>
-    <div class="score" id="score" aria-live="polite"></div>
+    <svg id="sky" viewBox="0 0 1200 340" preserveAspectRatio="xMidYMax slice" role="group" aria-label="Tonight's events as a skyline"></svg>
+    <div class="legend" aria-hidden="true"><span><i style="background:var(--c-approve)"></i>approved</span><span><i style="background:var(--c-hold)"></i>held</span><span><i style="background:var(--c-decline)"></i>declined</span><span><i style="background:var(--c-ack)"></i>recorded</span></div>
+  </section>
+
+  <section class="kpis" aria-label="Tonight in numbers">
+    <div class="kpi"><b id="kMatch">–</b><span id="kMatchL">answers match the organisers' expected answers</span></div>
+    <div class="kpi"><b><span id="kHeld">–</span> <small>Taka</small></b><span>held for analyst review right now</span></div>
+    <div class="kpi"><b id="kRules">–</b><span>rules compiled live from plain English</span></div>
+    <div class="kpi"><b id="kEvents">–</b><span>events processed, in seq order</span></div>
+    <div class="kpi"><b id="kLat">–</b><span>p95 time to answer POST /decide</span></div>
+  </section>
+
+  <section class="panel storypanel" aria-labelledby="storyTitle">
+    <h2 id="storyTitle">What happened tonight</h2>
+    <p class="muted">Written from the engine's own answers: each line names the rule that decided and the facts that made it true.</p>
+    <ol class="story" id="story"><li class="muted">The story appears when the night has run.</li></ol>
   </section>
 
   <section class="panel" aria-label="Night replay">
+    <h2 class="ph">Replay: arrival order versus seq order <span class="score" id="score" aria-live="polite"></span></h2>
+    <p class="muted">Top lane: the order events reached the server. Bottom lane: the order the engine processed them. A pink crossing means an event arrived early and waited for its turn.</p>
     <div class="controls">
       <button class="btn icon" id="playBtn" aria-label="Play"></button>
       <button class="btn icon" id="stepBtn" aria-label="Step forward one"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4l10 8-10 8z" fill="currentColor"/><rect x="16" y="4" width="3" height="16" fill="currentColor"/></svg></button>
@@ -99,5 +116,7 @@
 <script src="/static/inspector.js"></script>
 <script src="/static/studio.js"></script>
 <script src="/static/ledger.js"></script>
+<script src="/static/skyline.js"></script>
+<script src="/static/story.js"></script>
 </body>
 </html>
