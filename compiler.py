@@ -47,7 +47,7 @@ def compile_ruleset(rs):
     facts = []
     for c in rules:
         for f in leaf_facts(c["when"]):
-            if not f.startswith("event.") and f not in facts:
+            if not f.startswith(("event.", "unknown.")) and f not in facts:
                 facts.append(f)
     return Compiled(rules, default, facts)
 
@@ -578,7 +578,7 @@ def identify_fact(t, W, inc, L):
         return "event.device_id"
     if has(t, "city", "district", "place", "where", "location", "geo", "made from", "made in"):
         return "event.geo"
-    if has(t, "customer id", "customer's id", "customer is ", "the customer"):
+    if has(t, "customer id", "customer's id", "customer identifier"):
         return "event.customer.id"
     if has(t, "account id", "account number", "from account", "the account is", "the customer's account is"):
         return "event.account_id"
@@ -586,7 +586,8 @@ def identify_fact(t, W, inc, L):
         return "event.amount"
     if has(t, "event type", "type of event", "kind of event", "it's a", "this is a", "event is a"):
         return "event.type"
-    raise CompileError(f"unknown fact: {t}")
+    # Rule Language 1.6 item 5: something the table doesn't define reads as a missing fact.
+    return "unknown." + re.sub(r"[^a-z0-9]+", "_", t)[:40]
 
 
 NEG_RE = re.compile(r"\b(not|isn't|aren't|wasn't|doesn't|don't|didn't|never|no longer)\b")
@@ -636,4 +637,15 @@ def finish_leaf(fact, found, t, L, T):
                 return {"fact": fact, "op": "neq" if NEG_RE.search(t) else "eq", "value": v}
     if fact == "event.success":
         return {"fact": fact, "op": "eq", "value": not NEG_RE.search(t)}
+    # a single quoted value with a plain verb ("the merchant sells \"CRYPTO\"") means equals
+    vals = re.findall(r"zq\d+q|zl\d+l", L)
+    if len(vals) == 1:
+        v = to_value(vals[0], T)
+        neg = NEG_RE.search(t) is not None
+        if isinstance(v, list):
+            return {"fact": fact, "op": "not_in" if neg else "in", "value": v}
+        return {"fact": fact, "op": "neq" if neg else "eq", "value": v}
+    if fact.startswith("unknown."):
+        return {"fact": fact, "op": "is_missing", "value": None} if "missing" in t else \
+            {"fact": fact, "op": "eq", "value": True}
     raise CompileError(f"no comparison in: {t}")
