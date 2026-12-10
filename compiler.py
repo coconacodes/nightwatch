@@ -181,7 +181,7 @@ def premask(c, T):
     c = re.sub(r"\bit's not the case that\b|\bit is not the case that\b|\bit isn't the case that\b|"
                r"\bit's not true that\b|\bit is not true that\b", " znot ", c)
     c = re.sub(r"\bcontains? any of (?:these|the following)(?:\s*,?\s*ignoring case)?(?: \w+)?\s*:?", " zcontains ", c)
-    c = re.sub(r"\b(?:one|any one|any|all|none) of an empty list of (?:values|conditions)(?:\s*,\s*which (?:is|are) "
+    c = re.sub(r"\b(?:one|any one|any|all|none) of an empty list of (?:values|conditions)(?: (?:are|is) (?:met|true))?(?:\s*,\s*which (?:is|are) "
                r"(?:never|always) true)?", lambda m: " " + m.group(0).split(" of ")[0].replace(" ", "_") + "_zempty ", c)
     this = r"this (?:one|transfer|payment|event|cash-out|card payment|bill payment|login)"
     c = re.sub(rf",?\s*\b(?:{this} also counts|including {this}|{this} included|counting {this}(?: too| as well)?|"
