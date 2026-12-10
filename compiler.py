@@ -83,9 +83,8 @@ class Text:
             self.parens.append(m.group(1))
             return f" zp{len(self.parens) - 1}p "
         s = re.sub(r"\(([^()]*)\)", p, s)
-        s = s.replace("do not", "don't").replace("does not", "doesn't").replace("is not", "isn't") \
-            .replace("has not", "hasn't").replace("did not", "didn't").replace("it is", "it's")
-        s = s.replace("isn't", "is not")
+        s = re.sub(r"\bisn't\b", "is not", s)
+        s = re.sub(r"\bdo not\b", "don't", s)
         self.s = re.sub(r"\s+", " ", s).strip()
 
     def unparen(self, s):
@@ -158,7 +157,7 @@ LEAD_RE = re.compile(r"^(?:[\s,.;:]+|and\b|also\b|if\b|when\b|whenever\b|where\b
                      r"provided\b|only if\b|but only if\b|so long as\b|as long as\b|in addition\b|plus\b)+")
 TRAIL_RE = re.compile(r"(?:[\s,.;:]+|\band$|\bthen$)+$")
 OPENER_RE = re.compile(r"\b(?:all|any|each|every one|at least one|any one|one or more)(?: one)? of (?:these|the following)"
-                       r"(?: [a-z]+)?\s*:|\b(?:[a-z]+ )?(?:two|three|four|five|six|\d+) things[^:]*:")
+                       r"(?: [a-z]+){0,3}\s*:|\b(?:[a-z]+ )?(?:two|three|four|five|six|\d+) things[^:]*:")
 
 
 def clean(s):
@@ -179,6 +178,12 @@ def premask(c, T):
     c = re.sub(r"\bcontains? any of (?:these|the following)(?:\s*,?\s*ignoring case)?(?: \w+)?\s*:?", " zcontains ", c)
     c = re.sub(r"\b(?:one|any one|any|all|none) of an empty list of (?:values|conditions)(?:\s*,\s*which (?:is|are) "
                r"(?:never|always) true)?", lambda m: " " + m.group(0).split(" of ")[0].replace(" ", "_") + "_zempty ", c)
+    c = re.sub(r",?\s*\b(?:this one also counts|including this one|this one included|counting this one|"
+               r"including the current one|this one counts too|this one counts as well|plus this one)\b\s*,?", " zinc ", c)
+    kinds = r"(?:transfers?|mfs cash-outs?|cash-outs?|card payments?|bill payments?|logins?|mfs cashouts?)"
+    c = re.sub(rf"\b{kinds}(?:(?:\s*,\s*or\s+|\s*,\s*and\s+|\s*,\s*|\s+or\s+|\s+and\s+){kinds})+",
+               lambda m: re.sub(r"\s*,\s*or\s+|\s*,\s*and\s+|\s*,\s*|\s+or\s+|\s+and\s+", "/", m.group(0)), c)
+    c = re.sub(r"\bcity or district\b", "city/district", c)
     c = re.sub(r"\bor more\b", "ormore", c)
     c = re.sub(r"\bor less\b", "orless", c)
     c = re.sub(r"\bor fewer\b", "orless", c)
@@ -266,9 +271,6 @@ def parse_group(s, T, depth):
     items = split_top(s, "and")
     if len(items) > 1:
         return {"all": [parse_group(x, T, depth + 1) for x in items]}
-    items = split_top(s, "or")
-    if len(items) > 1:
-        return {"any": [parse_group(x, T, depth + 1) for x in items]}
     return parse_leaf(s, T)
 
 
@@ -347,10 +349,11 @@ def find_op(L, T):
     if m:
         return "neq", to_value(m.group(1), T), m.start()
     cands = []
-    for rx, op in [(r"\bat least (-?\d+)", "gte"), (r"\bno (?:fewer|less) than (-?\d+)", "gte"),
-                   (r"\bno more than (-?\d+)", "lte"), (r"\bat most (-?\d+)", "lte"),
-                   (r"(?<!no )\b(?:more|greater|higher|larger|bigger) than (-?\d+)", "gt"),
-                   (r"(?<!no )\b(?:less|fewer|lower|smaller) than (-?\d+)", "lt"),
+    N = r"(?:the number )?(-?\d+)"
+    for rx, op in [(r"\bat least " + N, "gte"), (r"\bno (?:fewer|less) than " + N, "gte"),
+                   (r"\bno more than " + N, "lte"), (r"\bat most " + N, "lte"),
+                   (r"(?<!no )\b(?:more|greater|higher|larger|bigger) than " + N, "gt"),
+                   (r"(?<!no )\b(?:less|fewer|lower|smaller) than " + N, "lt"),
                    (r"(-?\d+)(?:\s+[a-z'%-]+){0,3}?\s+ormore\b", "gte"),
                    (r"(-?\d+)(?:\s+[a-z'%-]+){0,3}?\s+orless\b", "lte")]:
         for mm in re.finditer(rx, L):
@@ -373,9 +376,8 @@ def parse_leaf(L, T):
             window = int(m.group(1))
             L = (L[:m.start()] + " " + L[m.end():]).strip()
             break
-    inc = INC_RE.search(L) is not None
-    if inc:
-        L = INC_RE.sub(" ", L)
+    inc = INC_RE.search(L) is not None or "zinc" in L
+    L = INC_RE.sub(" ", L).replace("zinc", " ")
     L = re.sub(r"\s+", " ", L).strip()
     full = T.unparen(L)
     found = find_op(L, T)
@@ -425,7 +427,8 @@ def identify_fact(t, W, inc, L):
         return "counterparty.first_seen_days"
     if W is None and not agg_sum and has(t, "never paid", "new payee", "paid before", "not paid", "never sent",
                                          "never been paid", "hasn't paid", "never transferred", "paid them before",
-                                         "paid this payee before", "never made a payment"):
+                                         "paid this payee before", "never made a payment",
+                                         "payee is new", "is a new payee", "payee is not new", "payee isn't new"):
         return "counterparty.is_new"
     if has(t, "balance", "could still spend", "still spend", "available to spend", "can still spend"):
         return "account.balance"
@@ -577,7 +580,7 @@ def identify_fact(t, W, inc, L):
         return "event.geo"
     if has(t, "customer id", "customer's id", "customer is ", "the customer"):
         return "event.customer.id"
-    if has(t, "account id", "account number", "from account"):
+    if has(t, "account id", "account number", "from account", "the account is", "the customer's account is"):
         return "event.account_id"
     if has(t, "amount", "taka", "size of", "value of"):
         return "event.amount"
@@ -601,8 +604,8 @@ def finish_leaf(fact, found, t, L, T):
         neg = NEG_RE.search(t) is not None
         if fact == "counterparty.is_new":
             # "never paid before" means the payee IS new; "has paid before" means it is not
-            val = has(t, "never", "new payee", "not paid", "hasn't paid", "not been paid", "first time")
-            if has(t, "not a new payee", "isn't a new payee", "not new"):
+            val = has(t, "never", "new payee", "not paid", "hasn't paid", "not been paid", "first time", "is new")
+            if has(t, "not a new payee", "is not a new payee", "not new"):
                 val = False
             return {"fact": fact, "op": "eq", "value": val}
         if fact == "txn.geo_is_home":
